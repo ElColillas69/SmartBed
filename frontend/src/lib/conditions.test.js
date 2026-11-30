@@ -6,7 +6,7 @@ import { agoText, isWithinWindow, minutesText, nextAlarm, parseTime } from './ti
 const at = (iso) => new Date(iso)
 const reading = (minutesAgo, occupied, now, extra = {}) => ({
   recorded_at: new Date(now - minutesAgo * 60000).toISOString(), occupied,
-  temperature_c: 20, humidity_percent: 50, ...extra,
+  temperature_c: 20, humidity_percent: 50, light_level: 50, light_warning: false, ...extra,
 })
 
 describe('time helpers', () => {

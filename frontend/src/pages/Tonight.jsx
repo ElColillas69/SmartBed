@@ -116,15 +116,18 @@ export default function Tonight() {
         {stale && <p className="readouts-note">Room readings below are from the last reading, {silentFor}.</p>}
         <Readout label="Temperature" value={latest.temperature_c.toFixed(1)} unit="°C"
           status={tempStatus(latest.temperature_c, care)} note={`Preferred range ${tempRange(care)}`}>
-          <Sparkline label="Temperature, last 8 hours" points={series('temperature_c')} band={[care.lowTemp, care.highTemp]} minSpan={4} />
+          <Sparkline label="Temperature, last 8 hours" points={series('temperature_c')} band={[care.lowTemp, care.highTemp]} minSpan={4}
+            format={(v) => `${v.toFixed(1)}°C`} />
         </Readout>
         <Readout label="Humidity" value={Math.round(latest.humidity_percent)} unit="%"
           status={humidityStatus(latest.humidity_percent, care)} note={`Flag above ${care.humidityLimit}%`}>
-          <Sparkline label="Humidity, last 8 hours" points={series('humidity_percent')} minSpan={30} />
+          <Sparkline label="Humidity, last 8 hours" points={series('humidity_percent')} minSpan={30}
+            limit={care.humidityLimit} format={(v) => `${Math.round(v)}%`} />
         </Readout>
         <Readout label="Light" value={lightPercent(latest.light_level)} unit="%"
           status={lightStatus(latest.light_level, lightLimit)} note={`Brightness · flag above ${lightPercent(lightLimit)}%`}>
-          <Sparkline label="Brightness, last 8 hours" points={series('light_level', lightPercent)} color="var(--amber)" minSpan={20} />
+          <Sparkline label="Brightness, last 8 hours" points={series('light_level', lightPercent)} color="var(--amber)" minSpan={20}
+            limit={lightPercent(lightLimit)} format={(v) => `${Math.round(v)}%`} />
         </Readout>
       </section>
 

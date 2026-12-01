@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CircleCheck, TriangleAlert } from 'lucide-react'
 import { Card, Stepper, Switch } from '../components/ui'
 import { GoalBar, OccupancyStrip, Sparkline } from '../components/charts'
 import Conditions from '../components/Conditions'
@@ -9,12 +10,18 @@ import { ago, agoText, clock, duration, nextAlarm, parseTime } from '../lib/time
 import NoData from './NoData'
 
 // status: { text, level } from conditions.js, shown as one word under the number.
+// Colour is never the only cue (Universal Design): each status also has its own icon and words.
 function Readout({ label, value, unit, status, note, children }) {
   return (
     <div className="readout">
       <h2>{label}</h2>
       <div className="reading">{value}{unit && <small>{unit}</small>}</div>
-      {status && <div className={`readout-status ${status.level}`}>{status.text}</div>}
+      {status && (
+        <div className={`readout-status ${status.level}`}>
+          {status.level === 'warning' ? <TriangleAlert size={15} aria-hidden /> : <CircleCheck size={15} aria-hidden />}
+          {status.text}
+        </div>
+      )}
       <div className="note">{note}</div>
       {children}
     </div>
@@ -126,7 +133,7 @@ export default function Tonight() {
         </Readout>
         <Readout label="Light" value={lightPercent(latest.light_level)} unit="%"
           status={lightStatus(latest.light_level, lightLimit)} note={`Brightness · flag above ${lightPercent(lightLimit)}%`}>
-          <Sparkline label="Brightness, last 8 hours" points={series('light_level', lightPercent)} color="var(--amber)" minSpan={20}
+          <Sparkline label="Brightness, last 8 hours" points={series('light_level', lightPercent)} minSpan={20}
             limit={lightPercent(lightLimit)} format={(v) => `${Math.round(v)}%`} />
         </Readout>
       </section>

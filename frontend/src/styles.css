@@ -183,7 +183,7 @@ h2 { font-size: 15px; font-weight: 700; margin: 0; }
 .axis span:last-child::before { left: auto; right: 0; }
 .readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: 22px; }
 .readout { padding: 0 24px; border-left: 1px solid var(--rule); text-align: center; }
-.readout-status { margin-top: 2px; font-weight: 600; font-size: 14px; }
+.readout-status { margin-top: 2px; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 5px; }
 .readout-status.ok { color: var(--sage); }
 .readout-status.warning { color: var(--amber); }
 .readouts.is-stale .readout-status { color: var(--ink-3); }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CARE_DEFAULTS } from './care'
-import { deriveConditions, isStale, lastChange } from './conditions'
+import { deriveConditions, humidityStatus, isStale, lastChange, lightLabel, lightPercent, lightRaw, lightStatus, tempStatus } from './conditions'
 import { agoText, isWithinWindow, minutesText, nextAlarm, parseTime } from './time'
 
 const at = (iso) => new Date(iso)
@@ -57,10 +57,17 @@ describe('conditions', () => {
     const ids = deriveConditions({ latest: readings[0], readings, care: CARE_DEFAULTS, now }).map((c) => c.id)
     expect(ids).toEqual(expect.arrayContaining(['stale', 'cold', 'humid']))
   })
-  it('never raises a light warning (the bed has no light sensor)', () => {
+  it('warns about a bright room in percent, not the raw 0-1023 value', () => {
     const readings = [reading(0, true, now, { light_level: 1000, light_warning: true })]
     const commands = { buzzer_on: false, light_warning: true }
-    const ids = deriveConditions({ latest: readings[0], readings, commands, care: CARE_DEFAULTS, now }).map((c) => c.id)
+    const heating = { target_temperature_c: 21, heating_enabled: true, light_warning_threshold: 800 }
+    const light = deriveConditions({ latest: readings[0], readings, commands, care: CARE_DEFAULTS, heating, now }).find((c) => c.id === 'light')
+    expect(light).toMatchObject({ level: 'warning', title: 'Room is bright', detail: '98% brightness, above the 78% warning level. A light may be on.' })
+    expect(light.detail).not.toMatch(/1023|1000/)
+  })
+  it('follows the backend command for the light warning, not the stored flag', () => {
+    const readings = [reading(0, true, now, { light_level: 1000, light_warning: true })]
+    const ids = deriveConditions({ latest: readings[0], readings, commands: { light_warning: false }, care: CARE_DEFAULTS, now }).map((c) => c.id)
     expect(ids).not.toContain('light')
   })
   it('describes temperature against the preferred range, with the heater target', () => {
@@ -75,6 +82,33 @@ describe('conditions', () => {
     expect(isStale(reading(2, true, now), now)).toBe(false)
     const cold = deriveConditions({ latest: readings[0], readings, care: CARE_DEFAULTS, now }).find((c) => c.id === 'cold')
     expect(cold).toMatchObject({ title: 'Room was cold', detail: '16.4°C at the last reading, below the preferred range (18–26°C).' })
+  })
+})
+
+describe('reading clarity', () => {
+  it('turns the raw 0-1023 light value into a percentage and back', () => {
+    expect(lightPercent(0)).toBe(0)
+    expect(lightPercent(512)).toBe(50)
+    expect(lightPercent(1023)).toBe(100)
+    expect(lightPercent(null)).toBe(null)
+    expect(lightPercent(-5)).toBe(0)
+    expect(lightPercent(2000)).toBe(100)
+    expect(lightRaw(78)).toBe(798)
+    expect(lightPercent(lightRaw(78))).toBe(78)
+  })
+  it('names light levels against the warning threshold', () => {
+    expect(lightLabel(0, 800)).toBe('Dark')
+    expect(lightLabel(400, 800)).toBe('Dim')
+    expect(lightLabel(900, 800)).toBe('Bright')
+    expect(lightStatus(0, 800)).toEqual({ text: 'Dark · good for sleep', level: 'ok' })
+    expect(lightStatus(900, 800).level).toBe('warning')
+  })
+  it('gives temperature and humidity a one-word status', () => {
+    expect(tempStatus(13.8, CARE_DEFAULTS)).toEqual({ text: 'Too cold', level: 'warning' })
+    expect(tempStatus(21, CARE_DEFAULTS)).toEqual({ text: 'Comfortable', level: 'ok' })
+    expect(tempStatus(27, CARE_DEFAULTS).text).toBe('Too warm')
+    expect(humidityStatus(73, CARE_DEFAULTS)).toEqual({ text: 'Too humid', level: 'warning' })
+    expect(humidityStatus(50, CARE_DEFAULTS).text).toBe('Comfortable')
   })
 })
 

@@ -4,7 +4,7 @@ import { Card, PageHead, Switch } from '../components/ui'
 import { api } from '../lib/api'
 import { useBed } from '../lib/BedData'
 import { CARE_DEFAULTS } from '../lib/care'
-import { lightLabel } from '../lib/conditions'
+import { lightLabel, lightPercent, lightRaw } from '../lib/conditions'
 import ThemeSwitch from '../components/ThemeSwitch'
 import ClaimBed from '../components/ClaimBed'
 import { useSession } from '../lib/Session'
@@ -14,8 +14,9 @@ function BedSettings() {
   const [draft, setDraft] = useState(null)
   useEffect(() => { if (prefs.data && !draft) setDraft(prefs.data) }, [prefs.data, draft])
   if (!draft) return <div className="skeleton" />
-  // Only the fields this card edits; the bed has no light sensor, so no light threshold is sent.
-  const edited = ({ heating_enabled, target_temperature_c, light_level }) => ({ heating_enabled, target_temperature_c })
+  // Only the fields this card edits. The light threshold is stored raw (0–1023) but edited as a percentage.
+  const edited = ({ heating_enabled, target_temperature_c, light_warning_threshold }) => ({ heating_enabled, target_temperature_c, light_warning_threshold })
+  const current = live.data?.latest?.light_level
   const dirty = JSON.stringify(edited(draft)) !== JSON.stringify(edited(prefs.data))
 
   const save = () => act(() => api.updatePreferences(edited(draft)), 'Bed settings saved', prefs.refresh, live.refresh)
@@ -34,12 +35,12 @@ function BedSettings() {
             onChange={(e) => setDraft({ ...draft, target_temperature_c: Number(e.target.value) })} />
         </div>
       </div>
-        <div className="row">
+      <div className="row">
         <div className="field grow">
-          <label htmlFor="light">Light warning above · <span className="tabular">{draft.light_warning_threshold}</span></label>
-          <input id="light" type="range" min={0} max={1023} step={1} value={draft.light_warning_threshold}
-            onChange={(e) => setDraft({ ...draft, light_warning_threshold: Number(e.target.value) })} />
-          <span className="hint">Raw sensor value (0–1023), not lux.{current != null && ` Right now the room reads ${current}, which counts as “${lightLabel(current, draft.light_warning_threshold)}”.`}</span>
+          <label htmlFor="light">Warn when brightness is above · <span className="tabular">{lightPercent(draft.light_warning_threshold)}%</span></label>
+          <input id="light" type="range" min={0} max={100} step={1} value={lightPercent(draft.light_warning_threshold)}
+            onChange={(e) => setDraft({ ...draft, light_warning_threshold: lightRaw(Number(e.target.value)) })} />
+          <span className="hint">0% is pitch dark, 100% is the brightest the sensor can read. It is relative brightness, not lux.{current != null && ` Right now the room is at ${lightPercent(current)}%, which counts as “${lightLabel(current, draft.light_warning_threshold)}”.`}</span>
         </div>
       </div>
       <div className="row end">

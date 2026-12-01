@@ -4,15 +4,17 @@ import { GoalBar, OccupancyStrip, Sparkline } from '../components/charts'
 import Conditions from '../components/Conditions'
 import { api } from '../lib/api'
 import { useBed } from '../lib/BedData'
-import { isStale, lastChange, lightLabel, tempRange } from '../lib/conditions'
+import { humidityStatus, isStale, lastChange, lightPercent, lightStatus, tempRange, tempStatus } from '../lib/conditions'
 import { ago, agoText, clock, duration, nextAlarm, parseTime } from '../lib/time'
 import NoData from './NoData'
 
-function Readout({ label, value, unit, note, children }) {
+// status: { text, level } from conditions.js, shown as one word under the number.
+function Readout({ label, value, unit, status, note, children }) {
   return (
     <div className="readout">
       <h2>{label}</h2>
       <div className="reading">{value}{unit && <small>{unit}</small>}</div>
+      {status && <div className={`readout-status ${status.level}`}>{status.text}</div>}
       <div className="note">{note}</div>
       {children}
     </div>
@@ -50,7 +52,8 @@ export default function Tonight() {
   const updated = parseTime(latest.recorded_at)
   const stale = isStale(latest, now)
   const silentFor = agoText((now - updated) / 60000)
-  const series = (key) => readings.map((r) => ({ t: parseTime(r.recorded_at).getTime(), v: r[key] })).reverse()
+  const series = (key, convert = (v) => v) => readings.map((r) => ({ t: parseTime(r.recorded_at).getTime(), v: convert(r[key]) })).reverse()
+  const lightLimit = pref?.light_warning_threshold ?? 800
   const tonight = nights.data?.[0]
   const alarm = nextAlarm(alarms.data, now)
   const refreshAlarms = () => Promise.all([live.refresh(), alarms.refresh()])
@@ -99,7 +102,7 @@ export default function Tonight() {
           <dl className="facts">
             <div><dt>{tonight.in_progress ? 'Went to bed' : 'Bedtime'}</dt><dd>{clock(parseTime(tonight.bedtime))}</dd></div>
             <div><dt>Times up</dt><dd>{tonight.bed_exits}</dd></div>
-            <div><dt>Avg temp</dt><dd>{tonight.avg_temperature_c.toFixed(1)}°</dd></div>
+            <div><dt>Avg temp</dt><dd>{tonight.avg_temperature_c.toFixed(1)}°C</dd></div>
             <div className="wide lead">
               <dt>In bed <span>goal {duration(care.sleepGoalMinutes)}</span></dt>
               <dd>{duration(tonight.in_bed_minutes)}</dd>
@@ -112,16 +115,16 @@ export default function Tonight() {
       <section className={`block readouts minor${stale ? ' is-stale' : ''}`} aria-label="Room">
         {stale && <p className="readouts-note">Room readings below are from the last reading, {silentFor}.</p>}
         <Readout label="Temperature" value={latest.temperature_c.toFixed(1)} unit="°C"
-          note={`Preferred range ${tempRange(care)}`}>
+          status={tempStatus(latest.temperature_c, care)} note={`Preferred range ${tempRange(care)}`}>
           <Sparkline label="Temperature, last 8 hours" points={series('temperature_c')} band={[care.lowTemp, care.highTemp]} minSpan={4} />
         </Readout>
         <Readout label="Humidity" value={Math.round(latest.humidity_percent)} unit="%"
-          note={`Flag above ${care.humidityLimit}%`}>
+          status={humidityStatus(latest.humidity_percent, care)} note={`Flag above ${care.humidityLimit}%`}>
           <Sparkline label="Humidity, last 8 hours" points={series('humidity_percent')} minSpan={30} />
         </Readout>
-        <Readout label="Light" value={lightLabel(latest.light_level, pref?.light_warning_threshold ?? 800)}
-          note={`Sensor reads ${latest.light_level} of 1023`}>
-          <Sparkline label="Light level, last 8 hours" points={series('light_level')} color="var(--amber)" minSpan={200} />
+        <Readout label="Light" value={lightPercent(latest.light_level)} unit="%"
+          status={lightStatus(latest.light_level, lightLimit)} note={`Brightness · flag above ${lightPercent(lightLimit)}%`}>
+          <Sparkline label="Brightness, last 8 hours" points={series('light_level', lightPercent)} color="var(--amber)" minSpan={20} />
         </Readout>
       </section>
 
@@ -143,7 +146,7 @@ export default function Tonight() {
                 Automatic
               </label>
               <Stepper label="target temperature" value={target} min={15} max={30}
-                format={(v) => `${v.toFixed(1)}°`} onChange={setTarget} />
+                format={(v) => `${v.toFixed(1)}°C`} onChange={setTarget} />
             </div>
           )}
         </div>

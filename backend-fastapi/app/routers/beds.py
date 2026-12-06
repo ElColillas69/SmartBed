@@ -20,7 +20,7 @@ def my_beds(user: User = Depends(get_current_user), db: Session = Depends(get_db
 
 @router.post("/claim", response_model=BedOut)
 def claim_bed(body: ClaimIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    # Compare case-insensitively: seed.py uses codes like "MAUREEN1", but the model's
+    # Compare case-insensitively: older seeds used codes like "MAUREEN1", and the model's
     # default (secrets.token_hex) makes lowercase ones like "9f3a1c2b".
     code = body.pairing_code.strip().upper()
     bed = db.scalar(select(Bed).where(func.upper(Bed.pairing_code) == code))

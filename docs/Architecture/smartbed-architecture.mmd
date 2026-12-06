@@ -1,4 +1,4 @@
-%% SmartBed G-CA2 architecture. Edit at https://mermaid.live or in VS Code (Mermaid extension).
+%% SmartBed G-CA3 architecture. Edit at https://mermaid.live or in VS Code (Mermaid extension).
 flowchart TB
   classDef dev fill:#e8f4ea,stroke:#2e7d32,color:#1b1b1b
   classDef srv fill:#e7effb,stroke:#1f5fbf,color:#1b1b1b
@@ -23,7 +23,7 @@ flowchart TB
     direction TB
     MQ["Mosquitto 2 broker<br/>MQTT over TLS on 8883 (internet)<br/>1883 only inside Docker<br/>no anonymous logins<br/>password file + per-topic ACL"]:::srv
     SIM["Simulator container<br/>simulate.py<br/>2 fake beds"]:::srv
-    API["FastAPI server :8000<br/>REST /api/*<br/>MQTT subscriber + publisher<br/>JWT auth, argon2 password hashes<br/>alarm + heater logic"]:::srv
+    API["FastAPI server :8000<br/>REST /api/*<br/>MQTT subscriber + publisher<br/>JWT auth, argon2 password hashes<br/>alarm + heater logic<br/>nightly sleep summaries + weekly report"]:::srv
     DB[("PostgreSQL 16<br/>account, bed, device,<br/>reading, alarm, settings<br/>no public port")]:::data
     CADDY["Caddy 2 reverse proxy<br/>ports 80 / 443<br/>automatic HTTPS (Let's Encrypt)<br/>serves the React build"]:::srv
     SIM -- "publishes readings for its 2 beds<br/>(plain 1883, private Docker network)" --> MQ
@@ -34,12 +34,12 @@ flowchart TB
   end
 
   subgraph USERS["Users"]
-    BROWSER["Web browser<br/>React dashboard<br/>Login, Tonight, Sleep,<br/>Alarms, Settings"]:::user
+    BROWSER["Web browser (phone or laptop)<br/>React dashboard<br/>Login, Now, Nights + weekly report,<br/>Alarms, Settings"]:::user
   end
 
   PI == "MQTT over TLS, port 8883<br/>PUBLISH readings + status<br/>smartbed/&lt;device_id&gt;/readings (JSON, QoS 1)<br/>smartbed/&lt;device_id&gt;/status (online/offline)" ==> MQ
   MQ == "smartbed/&lt;device_id&gt;/commands<br/>heater on/off, buzzer (retained)" ==> PI
   BROWSER == "HTTPS 443<br/>login → JWT, then Bearer token" ==> CADDY
 
-  SEC["<b>Security</b><br/>• All internet traffic encrypted: HTTPS 443 (web/API), MQTT TLS 8883 (Pi), same Let's Encrypt cert<br/>• 1883 not published; AWS opens only 22, 80, 443, 8883<br/>• MQTT: every device has its own login (username = device_id)<br/>• ACL: a device may only write its own /readings and read its own /commands<br/>• Server and simulator have separate logins with limited ACLs<br/>• Web: accounts linked to beds; API checks JWT + bed access per request<br/>• HTTPS via Caddy; Postgres not exposed; secrets in deploy/.env, not in git"]:::sec
+  SEC["<b>Security</b><br/>• All internet traffic encrypted: HTTPS 443 (web/API), MQTT TLS 8883 (Pi), same Let's Encrypt cert<br/>• 1883 not published; AWS opens only 22, 80, 443, 8883<br/>• MQTT: every device has its own login (username = device_id)<br/>• ACL: a device may only write its own /readings and read its own /commands<br/>• Server and simulator have separate logins with limited ACLs<br/>• Web: accounts linked to beds; API checks JWT + bed access per request<br/>• Data at rest: passwords stored only as argon2 hashes; Postgres on the private Docker network, no public port<br/>• Secrets (DB password, JWT key, MQTT passwords) in deploy/.env on the server, never in git<br/>• Each bed has a random pairing code; only accounts that claimed it can see its data"]:::sec
   BROWSER ~~~ SEC

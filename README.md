@@ -17,7 +17,7 @@ This was made for the G-CA2 IoT assignment.
 
 ![SmartBed architecture](docs/Architecture/smartbed-architecture.png)
 
-The source of the diagram is [`docs/smartbed-architecture.mmd`](docs/smartbed-architecture.mmd) (Mermaid).
+The source of the diagram is [`docs/Architecture/smartbed-architecture.mmd`](docs/Architecture/smartbed-architecture.mmd) (Mermaid).
 
 | Part | Where | What it does |
 |------|-------|--------------|

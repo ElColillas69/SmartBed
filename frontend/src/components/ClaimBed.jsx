@@ -29,7 +29,7 @@ export default function ClaimBed({ onDone }) {
       <div className="field">
         <label htmlFor="claim-code">Pairing code</label>
         <input id="claim-code" className="input mono" required minLength={4} maxLength={16} autoComplete="off"
-          placeholder="MAUREEN1" value={code} onChange={(e) => setCode(e.target.value)} />
+          placeholder="e.g. 3f9a1c7b" value={code} onChange={(e) => setCode(e.target.value)} />
         <span className="hint">Printed on the label of the bed's sensor box.</span>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}

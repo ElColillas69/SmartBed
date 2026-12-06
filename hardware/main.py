@@ -33,6 +33,7 @@ from actuators.buzzer import AlarmBuzzer  # noqa: E402
 from actuators.leds import HeaterLED      # noqa: E402
 from sensors.dht22 import DHT22Sensor     # noqa: E402
 from sensors.fsr402 import FSR402         # noqa: E402
+from sensors.ldr import LDR               # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 log = logging.getLogger("smartbed-pi")
@@ -44,8 +45,6 @@ DHT22_INTERVAL = float(os.getenv("DHT22_INTERVAL_SECONDS", "30"))
 PUBLISH_EVERY = float(os.getenv("PUBLISH_EVERY_SECONDS", "30"))
 # Pressure signal (0-100 %) above which we count the bed as occupied. Tune it on the real bed.
 OCCUPIED_THRESHOLD = float(os.getenv("OCCUPIED_THRESHOLD_PERCENT", "20"))
-# There is no light sensor on the build, so this stays fixed.
-LIGHT_LEVEL = 0
 # Fail-safe: if the server goes quiet, don't leave the heater on forever.
 COMMAND_TIMEOUT = float(os.getenv("COMMAND_TIMEOUT_SECONDS", "300"))
 
@@ -60,6 +59,7 @@ def get_timestamp():
 
 def main() -> None:
     fsr = FSR402(channel=0)
+    ldr = LDR(channel=1)
     dht = DHT22Sensor()
     heater = HeaterLED(int(os.getenv("HEATER_LED_PIN", "17")))
     buzzer = AlarmBuzzer(int(os.getenv("BUZZER_PIN", "27")))
@@ -102,7 +102,7 @@ def main() -> None:
     next_fsr = next_dht = next_publish = now
 
     try:
-        log.info("SmartBed hardware controller started (FSR402 + DHT22)")
+        log.info("SmartBed hardware controller started (FSR402 + DHT22 + LDR)")
         while True:
             now = time.monotonic()
 
@@ -131,7 +131,7 @@ def main() -> None:
                     "occupied": occupied,
                     "temperature_c": latest_dht["temperature_c"],
                     "humidity_percent": latest_dht["humidity_percent"],
-                    "light_level": LIGHT_LEVEL,
+                    "light_level": ldr.read_raw(),
                 }
                 client.publish(READINGS, json.dumps(payload), qos=1)
                 log.info("Published %s (pressure %s%%)", payload, pressure_percent)
@@ -153,6 +153,7 @@ def main() -> None:
         heater.close()
         buzzer.close()
         fsr.close()
+        ldr.close()
         dht.close()
         log.info("Hardware connections closed")
 

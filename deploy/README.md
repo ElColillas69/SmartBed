@@ -66,8 +66,8 @@ cd deploy && docker compose up -d --build
 
 ## Before showing it to anyone
 
-- The seed's pairing codes (`MAUREEN1`...) are guessable. On a public server, change them
-  in the database or in `seed.py` to random ones.
+- `seed.py` gives every bed a random pairing code and prints it once. Keep those codes
+  private: anyone with a code can claim that bed.
 - Don't run `seed.py --demo-user` in the cloud (it makes a known password).
 - MQTT from the internet is TLS on 8883, with Caddy's Let's Encrypt certificate
   (`mosquitto/start.sh` copies it in). Caddy renews it before it expires; run

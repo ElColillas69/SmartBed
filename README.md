@@ -2,6 +2,7 @@
 
 **Repository:** https://github.com/ElColillas69/SmartBed
 **Live system:** https://smartbed.ksander.online
+**Screencast:** https://www.youtube.com/watch?v=3rkQFoSvPRU
 
 SmartBed is an IoT system for monitoring a bed. It is for carers and relatives of someone
 who needs looking after. A Raspberry Pi on the bed measures occupancy (FSR402 pressure
@@ -127,9 +128,9 @@ certificate, run `docker compose restart mqtt`.
 
 | Member | Role |
 |--------|------|
-| Aleksy | Frontend (React dashboard), FastAPI backend, MQTT integration, AWS deployment and security |
+| Aleksy | Frontend (React dashboard), database schema and models, FastAPI backend, MQTT integration, AWS deployment and security |
 | Adrian | Hardware and testing: Raspberry Pi, DHT22 and FSR402 sensor code, Pi controller |
-| Uche | Database and the first backend: SQL schema and queries, the original Flask API |
+| Uche | The first backend: the original Flask API and SQL queries (since replaced by the FastAPI backend) |
 
 ## Known issues
 

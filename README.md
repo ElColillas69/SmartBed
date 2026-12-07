@@ -11,7 +11,7 @@ person is in bed and how long they have been there, check room conditions and pa
 and set alarms and a preferred temperature range. The server sends commands back to the Pi
 (heater on/off, buzzer for alarms).
 
-This was made for the G-CA2 IoT assignment.
+This was made for the G-CA2 and G-CA3 IoT assignments.
 
 ## Architecture
 
@@ -133,19 +133,16 @@ certificate, run `docker compose restart mqtt`.
 
 ## Known issues
 
-- The heater LED and the buzzer are not wired to the Pi yet. The server sends the
-  commands, and `hardware/main.py` handles them, but nothing physical happens.
 - Only Maureen's bed has a real Pi (`pi-maureen`). Patrick's and Siobhan's beds are
   simulated.
 - Occupancy comes from one FSR402 with a fixed threshold (20 % by default), so a light
-  person or an off-centre position can read as "out of bed". The light level is fixed at 0
-  because there is no light sensor on the build.
-- The seeded pairing codes are easy to guess. On a public server they should be replaced
-  with random codes.
+  person or an off-centre position can read as "out of bed".
+  A second sensor or a per-person threshold would fix this.
 - Mosquitto has to be restarted by hand after Caddy renews the certificate (about every
-  60 days).
+  60 days). A scheduled restart after renewal would fix this.
+- Deploys are done by hand (pull on the server, then `docker compose up -d --build`).
 
 ## Use of AI
 
 Parts of this project were written with help from Claude (Anthropic, 2026). Files that
-contain generated code say so at the top. The full declaration is in `chat_use_log.md`.
+contain generated code say so at the top. The full declaration is in `AI_Chat_Log.md`.
